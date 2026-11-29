@@ -395,6 +395,13 @@ void AEHPlayerController::OnFirstDoorOpenStarted()
 	SetControlRotation(CurrentRotation);
 
 	SetPlayerInputAble(false);
+
+	if (bKeepLighter)
+	{
+		EHPlayer->ToggleLighter();
+
+		bIsLighterOn = !bIsLighterOn;
+	}
 }
 
 void AEHPlayerController::OnFirstDoorOpenCompleted()
@@ -402,6 +409,13 @@ void AEHPlayerController::OnFirstDoorOpenCompleted()
 	bIsPlayerDoorOpening = false;
 
 	SetPlayerInputAble(true);
+
+	if (bKeepLighter)
+	{
+		EHPlayer->ToggleLighter();
+
+		bIsLighterOn = !bIsLighterOn;
+	}
 }
 
 void AEHPlayerController::OnPushDoorStarted()
