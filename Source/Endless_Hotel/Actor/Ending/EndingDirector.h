@@ -15,6 +15,7 @@ class ENDLESS_HOTEL_API AEndingDirector : public AEHActor
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void EndPlay(EEndPlayReason::Type EndPlayReason) override;
 
 #pragma endregion
 
@@ -26,6 +27,15 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Ending|True")
 	TObjectPtr<UAnimMontage> AM_TrueEnding;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Ending|True")
+	TSubclassOf<class ANewsPaper> NewsPaperClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Ending|True")
+	FTransform NewsPaperTrans;
+
+	UPROPERTY()
+	TObjectPtr<class ANewsPaper> NewsPaper;
 
 #pragma endregion
 

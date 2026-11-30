@@ -21,6 +21,10 @@ private:
 #pragma region Direction
 
 private:
+	UFUNCTION()
+	void OnFinishedAnimation();
+
+private:
 	UPROPERTY(Transient, meta = (BindWidgetAnim))
 	TObjectPtr<UWidgetAnimation> WA_White;
 
