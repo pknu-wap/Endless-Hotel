@@ -3,6 +3,7 @@
 #include "Actor/Interact/Door/LobbyDoor.h"
 #include "GameSystem/SaveGame/SaveManager.h"
 #include "GameSystem/SubSystem/EHGameSystem.h"
+#include "GameSystem/GameInstance/EHGameInstance.h"
 #include "Player/Character/EHPlayer.h"
 #include "UI/Controller/UI_Controller.h"
 #include <Components/AudioComponent.h>
@@ -202,6 +203,9 @@ void ALobbyDoor::OnFinishedRectLight()
 	FPostProcessSettings& Settings = PostProcess->Settings;
 	Settings.BloomIntensity = 0.675f;
 	Settings.AutoExposureBias = 0.f;
+
+	auto* GameInstance = GetGameInstance<UEHGameInstance>();
+	GameInstance->SwitchDataLayer(EMapDataLayer::Hospital);
 }
 
 #pragma endregion

@@ -105,6 +105,9 @@ UDataLayerAsset* UEHGameInstance::GetDataLayerAsset(const EMapDataLayer& Target)
 	case EMapDataLayer::Lobby:
 		return PDA_Map->DL_Lobby.LoadSynchronous();
 
+	case EMapDataLayer::FireLobby:
+		return PDA_Map->DL_FireLobby.LoadSynchronous();
+
 	case EMapDataLayer::Hotel:
 		return PDA_Map->DL_Hotel.LoadSynchronous();
 
@@ -116,6 +119,12 @@ UDataLayerAsset* UEHGameInstance::GetDataLayerAsset(const EMapDataLayer& Target)
 
 	case EMapDataLayer::Choice:
 		return PDA_Map->DL_Choice.LoadSynchronous();
+
+	case EMapDataLayer::Eye:
+		return PDA_Map->DL_Eye.LoadSynchronous();
+
+	case EMapDataLayer::Hospital:
+		return PDA_Map->DL_Hospital.LoadSynchronous();
 	}
 
 	return nullptr;
