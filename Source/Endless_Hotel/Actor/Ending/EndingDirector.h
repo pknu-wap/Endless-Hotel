@@ -6,6 +6,19 @@
 #include <CoreMinimal.h>
 #include <EndingDirector.generated.h>
 
+USTRUCT(BlueprintType)
+struct FTalkInfo
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditDefaultsOnly, Category = "Sound")
+	TObjectPtr<USoundWave> SW_Dialogue;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	FText SubTitle;
+};
+
 UCLASS()
 class ENDLESS_HOTEL_API AEndingDirector : public AEHActor
 {
@@ -13,29 +26,63 @@ class ENDLESS_HOTEL_API AEndingDirector : public AEHActor
 	
 #pragma region Base
 
+private:
+	AEndingDirector(const FObjectInitializer& ObjectInitializer);
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(EEndPlayReason::Type EndPlayReason) override;
 
 #pragma endregion
 
-#pragma region Ending_True
+#pragma region Ending
 
 private:
-	UPROPERTY(EditDefaultsOnly, Category = "Ending|True")
+	void DirectPlayerAction();
+
+	UFUNCTION()
+	void OnTalkFinished();
+
+	void ZoomInPicture();
+
+private:
+	UPROPERTY(EditDefaultsOnly, Category = "Ending|Player")
 	FTransform HospitalTrans;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Ending|True")
+	UPROPERTY(EditDefaultsOnly, Category = "Ending|Player")
 	TObjectPtr<UAnimMontage> AM_TrueEnding;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Ending|True")
-	TSubclassOf<class ANewsPaper> NewsPaperClass;
+	UPROPERTY(EditDefaultsOnly)
+	TObjectPtr<class UAudioComponent> AC_Talk;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Ending|True")
-	FTransform NewsPaperTrans;
+	UPROPERTY(EditDefaultsOnly, Category = "Ending|Talk")
+	FVector TalkLoc;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Ending|Talk")
+	float TalkDelay = 10.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Ending|Talk")
+	TArray<FTalkInfo> TalkInfo;
+
+	int32 TalkIndex = 0;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Ending|NewsPaper")
+	TSubclassOf<class ANewsPaper> NewsPaperClass;
 
 	UPROPERTY()
 	TObjectPtr<class ANewsPaper> NewsPaper;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Ending|NewsPaper")
+	FTransform NewsPaperTrans;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Ending|NewsPaper")
+	float PickUpDelay = 43.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Ending|NewsPaper")
+	float ZoomDelay = 50.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Ending|NewsPaper")
+	float ZoomDuration = 5.f;
 
 #pragma endregion
 

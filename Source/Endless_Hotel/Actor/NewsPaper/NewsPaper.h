@@ -16,12 +16,12 @@ class ENDLESS_HOTEL_API ANewsPaper : public AEHActor
 private:
 	ANewsPaper(const FObjectInitializer& ObjectInitializer);
 
-protected:
-	virtual void BeginPlay() override;
-
 #pragma endregion
 
 #pragma region NewsPaper
+
+public:
+	void AttachToHand();
 
 private:
 	UPROPERTY(EditDefaultsOnly)
@@ -32,15 +32,6 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "NewsPaper")
 	TObjectPtr<USoundWave> SW_NewsPaper;
-
-	UPROPERTY(EditDefaultsOnly, Category = "NewsPaper")
-	float PickUpDelay = 43.f;
-
-	UPROPERTY(EditDefaultsOnly, Category = "NewsPaper")
-	float ZoomDelay = 46.f;
-
-	UPROPERTY(EditDefaultsOnly, Category = "NewsPaper")
-	float ZoomDuration = 5.f;
 
 #pragma endregion
 

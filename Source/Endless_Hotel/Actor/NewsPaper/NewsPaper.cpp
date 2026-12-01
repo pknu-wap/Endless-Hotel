@@ -2,8 +2,6 @@
 
 #include "Actor/NewsPaper/NewsPaper.h"
 #include "Player/Character/EHPlayer.h"
-#include "Player/Camera/EHPlayerCameraManager.h"
-#include "UI/Controller/UI_Controller.h"
 #include <Kismet/GameplayStatics.h>
 #include <Camera/CameraComponent.h>
 
@@ -19,33 +17,17 @@ ANewsPaper::ANewsPaper(const FObjectInitializer& ObjectInitializer)
 	Camera->SetupAttachment(RootComponent);
 }
 
-void ANewsPaper::BeginPlay()
+#pragma endregion
+
+#pragma region NewsPaper
+
+void ANewsPaper::AttachToHand()
 {
-	Super::BeginPlay();
+	auto* Player = UGameplayStatics::GetPlayerCharacter(GetWorld(), 0);
+	auto* Mesh = Player->GetMesh();
+	SM_NewsPaper->AttachToComponent(Mesh, FAttachmentTransformRules::SnapToTargetNotIncludingScale, FName("NewsPaperSocket"));
 
-	FTimerHandle PickUpHandle;
-	GetWorld()->GetTimerManager().SetTimer(PickUpHandle, FTimerDelegate::CreateWeakLambda(this, [this]()
-		{
-			auto* Player = UGameplayStatics::GetPlayerCharacter(GetWorld(), 0);
-			auto* Mesh = Player->GetMesh();
-			SM_NewsPaper->AttachToComponent(Mesh, FAttachmentTransformRules::SnapToTargetNotIncludingScale, FName("NewsPaperSocket"));
-
-			UGameplayStatics::PlaySoundAtLocation(GetWorld(), SW_NewsPaper, SM_NewsPaper->GetComponentLocation());
-		}), PickUpDelay, false);
-
-	FTimerHandle ZoomHandle;
-	GetWorld()->GetTimerManager().SetTimer(ZoomHandle, FTimerDelegate::CreateWeakLambda(this, [this]()
-		{
-			auto* CameraManager = Cast<AEHPlayerCameraManager>(UGameplayStatics::GetPlayerCameraManager(GetWorld(), 0));
-			CameraManager->PossessCamera(this, ZoomDuration);
-		}), ZoomDelay, false);
-
-	FTimerHandle CreditHandle;
-	GetWorld()->GetTimerManager().SetTimer(CreditHandle, FTimerDelegate::CreateWeakLambda(this, [this]()
-		{
-			auto* UICon = GetGameInstance()->GetSubsystem<UUI_Controller>();
-			UICon->OpenWidget(EWidgetType::PopUp_Credit_True);
-		}), ZoomDelay + ZoomDuration, false);
+	UGameplayStatics::PlaySoundAtLocation(GetWorld(), SW_NewsPaper, SM_NewsPaper->GetComponentLocation());
 }
 
 #pragma endregion

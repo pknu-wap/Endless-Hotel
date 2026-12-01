@@ -4,25 +4,47 @@
 #include "Actor/NewsPaper/NewsPaper.h"
 #include "Player/Character/EHPlayer.h"
 #include "Player/Controller/EHPlayerController.h"
+#include "Player/Camera/EHPlayerCameraManager.h"
+#include "UI/Controller/UI_Controller.h"
 #include <Kismet/GameplayStatics.h>
+#include <Components/AudioComponent.h>
 
 #pragma region Base
+
+AEndingDirector::AEndingDirector(const FObjectInitializer& ObjectInitializer)
+	:Super(ObjectInitializer)
+{
+	AC_Talk = CreateDefaultSubobject<UAudioComponent>(TEXT("AC_Talk"));
+	AC_Talk->SetupAttachment(RootComponent);
+	AC_Talk->SetAutoActivate(false);
+	AC_Talk->OnAudioFinished.AddDynamic(this, &ThisClass::OnTalkFinished);
+}
 
 void AEndingDirector::BeginPlay()
 {
 	Super::BeginPlay();
 
-	auto* PC = Cast<AEHPlayerController>(UGameplayStatics::GetPlayerController(GetWorld(), 0));
-	PC->SetPlayerInputAble(false);
-	PC->SetControlRotation(HospitalTrans.Rotator());
+	DirectPlayerAction();
 
-	auto* Player = Cast<AEHPlayer>(UGameplayStatics::GetPlayerCharacter(GetWorld(), 0));
-	Player->SetActorTransform(HospitalTrans);
-	Player->SetControlRotation(false);
-	Player->SetCameraRotation(FRotator(0, 90, -90));
-	Player->PlayAnimMontage(AM_TrueEnding);
+	AC_Talk->SetWorldLocation(TalkLoc);
+
+	FTimerHandle TalkHandle;
+	GetWorld()->GetTimerManager().SetTimer(TalkHandle, FTimerDelegate::CreateUObject(this, &ThisClass::OnTalkFinished), TalkDelay, false);
 
 	NewsPaper = GetWorld()->SpawnActor<ANewsPaper>(NewsPaperClass, NewsPaperTrans);
+
+	FTimerHandle PickUpHandle;
+	GetWorld()->GetTimerManager().SetTimer(PickUpHandle, FTimerDelegate::CreateUObject(NewsPaper, &ANewsPaper::AttachToHand), PickUpDelay, false);
+
+	FTimerHandle ZoomHandle;
+	GetWorld()->GetTimerManager().SetTimer(ZoomHandle, FTimerDelegate::CreateUObject(this, &ThisClass::ZoomInPicture), ZoomDelay, false);
+
+	FTimerHandle CreditHandle;
+	GetWorld()->GetTimerManager().SetTimer(CreditHandle, FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			auto* UICon = GetGameInstance()->GetSubsystem<UUI_Controller>();
+			UICon->OpenWidget(EWidgetType::PopUp_Credit_True);
+		}), ZoomDelay + ZoomDuration + 1.f, false);
 }
 
 void AEndingDirector::EndPlay(EEndPlayReason::Type EndPlayReason)
@@ -32,7 +54,53 @@ void AEndingDirector::EndPlay(EEndPlayReason::Type EndPlayReason)
 		NewsPaper->Destroy();
 	}
 
+	TalkIndex = 0;
+
 	Super::EndPlay(EndPlayReason);
+}
+
+#pragma endregion
+
+#pragma region Ending
+
+void AEndingDirector::DirectPlayerAction()
+{
+	auto* PC = Cast<AEHPlayerController>(UGameplayStatics::GetPlayerController(GetWorld(), 0));
+	PC->SetPlayerInputAble(false);
+	PC->SetControlRotation(HospitalTrans.Rotator());
+
+	auto* Player = Cast<AEHPlayer>(UGameplayStatics::GetPlayerCharacter(GetWorld(), 0));
+	Player->SetActorTransform(HospitalTrans);
+	Player->SetControlRotation(false);
+	Player->SetCameraRotation(FRotator(0, 90, -90));
+	Player->PlayAnimMontage(AM_TrueEnding);
+}
+
+void AEndingDirector::OnTalkFinished()
+{
+	auto* UICon = GetGameInstance()->GetSubsystem<UUI_Controller>();
+	UICon->CancelAllSubTitle();
+
+	if (!TalkInfo.IsValidIndex(TalkIndex))
+	{
+		return;
+	}
+
+	USoundWave* TargetSound = TalkInfo[TalkIndex].SW_Dialogue;
+	AC_Talk->SetSound(TargetSound);
+	AC_Talk->Play();
+	
+	FText TargetText = TalkInfo[TalkIndex].SubTitle;
+	const float Duration = TargetSound->GetDuration();
+	UICon->ShowSubTitle(TargetText, 0.1f, Duration);
+
+	++TalkIndex;
+}
+
+void AEndingDirector::ZoomInPicture()
+{
+	auto* CameraManager = Cast<AEHPlayerCameraManager>(UGameplayStatics::GetPlayerCameraManager(GetWorld(), 0));
+	CameraManager->PossessCamera(NewsPaper, ZoomDuration);
 }
 
 #pragma endregion
