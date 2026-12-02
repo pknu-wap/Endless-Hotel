@@ -39,6 +39,7 @@ protected:
 
 private:
 	void DirectPlayerAction();
+	void FreezePlayerAnimation(float Delay, float Duration);
 
 	UFUNCTION()
 	void OnTalkFinished();
@@ -56,10 +57,7 @@ private:
 	TObjectPtr<class UAudioComponent> AC_Talk;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Ending|Talk")
-	FVector TalkLoc;
-
-	UPROPERTY(EditDefaultsOnly, Category = "Ending|Talk")
-	float TalkDelay = 10.f;
+	float TalkDelay = 7.f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Ending|Talk")
 	TArray<FTalkInfo> TalkInfo;
@@ -76,10 +74,10 @@ private:
 	FTransform NewsPaperTrans;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Ending|NewsPaper")
-	float PickUpDelay = 43.f;
+	float PickUpDelay = 71.f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Ending|NewsPaper")
-	float ZoomDelay = 50.f;
+	float ZoomDelay = 80.f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Ending|NewsPaper")
 	float ZoomDuration = 5.f;

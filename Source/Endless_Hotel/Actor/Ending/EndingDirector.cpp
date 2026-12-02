@@ -26,25 +26,37 @@ void AEndingDirector::BeginPlay()
 
 	DirectPlayerAction();
 
-	AC_Talk->SetWorldLocation(TalkLoc);
+	UWorld* World = GetWorld();
+	FTimerManager& TimerManager = World->GetTimerManager();
+
+	FTimerHandle AnimHandle;
+	TimerManager.SetTimer(AnimHandle, FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			auto* Player = Cast<AEHPlayer>(UGameplayStatics::GetPlayerCharacter(GetWorld(), 0));
+			Player->PlayAnimMontage(AM_TrueEnding);
+		}), 3.f, false);
 
 	FTimerHandle TalkHandle;
-	GetWorld()->GetTimerManager().SetTimer(TalkHandle, FTimerDelegate::CreateUObject(this, &ThisClass::OnTalkFinished), TalkDelay, false);
+	TimerManager.SetTimer(TalkHandle, FTimerDelegate::CreateUObject(this, &ThisClass::OnTalkFinished), TalkDelay, false);
 
-	NewsPaper = GetWorld()->SpawnActor<ANewsPaper>(NewsPaperClass, NewsPaperTrans);
+	NewsPaper = World->SpawnActor<ANewsPaper>(NewsPaperClass, NewsPaperTrans);
 
 	FTimerHandle PickUpHandle;
-	GetWorld()->GetTimerManager().SetTimer(PickUpHandle, FTimerDelegate::CreateUObject(NewsPaper, &ANewsPaper::AttachToHand), PickUpDelay, false);
+	TimerManager.SetTimer(PickUpHandle, FTimerDelegate::CreateUObject(NewsPaper, &ANewsPaper::AttachToHand), PickUpDelay, false);
 
 	FTimerHandle ZoomHandle;
-	GetWorld()->GetTimerManager().SetTimer(ZoomHandle, FTimerDelegate::CreateUObject(this, &ThisClass::ZoomInPicture), ZoomDelay, false);
+	TimerManager.SetTimer(ZoomHandle, FTimerDelegate::CreateUObject(this, &ThisClass::ZoomInPicture), ZoomDelay, false);
 
 	FTimerHandle CreditHandle;
-	GetWorld()->GetTimerManager().SetTimer(CreditHandle, FTimerDelegate::CreateWeakLambda(this, [this]()
+	TimerManager.SetTimer(CreditHandle, FTimerDelegate::CreateWeakLambda(this, [this]()
 		{
 			auto* UICon = GetGameInstance()->GetSubsystem<UUI_Controller>();
 			UICon->OpenWidget(EWidgetType::PopUp_Credit_True);
 		}), ZoomDelay + ZoomDuration + 1.f, false);
+
+	constexpr float FreezeDelay = 75.f;
+	constexpr float FreezeDuration = 15.f;
+	FreezePlayerAnimation(FreezeDelay, FreezeDuration);
 }
 
 void AEndingDirector::EndPlay(EEndPlayReason::Type EndPlayReason)
@@ -55,6 +67,8 @@ void AEndingDirector::EndPlay(EEndPlayReason::Type EndPlayReason)
 	}
 
 	TalkIndex = 0;
+
+	AC_Talk->OnAudioFinished.RemoveAll(this);
 
 	Super::EndPlay(EndPlayReason);
 }
@@ -73,7 +87,19 @@ void AEndingDirector::DirectPlayerAction()
 	Player->SetActorTransform(HospitalTrans);
 	Player->SetControlRotation(false);
 	Player->SetCameraRotation(FRotator(0, 90, -90));
-	Player->PlayAnimMontage(AM_TrueEnding);
+}
+
+void AEndingDirector::FreezePlayerAnimation(float Delay, float Duration)
+{
+	auto* Player = Cast<AEHPlayer>(UGameplayStatics::GetPlayerCharacter(GetWorld(), 0));
+
+	FTimerManager& TimerManager = GetWorld()->GetTimerManager();
+
+	FTimerHandle FreezeHandle;
+	TimerManager.SetTimer(FreezeHandle, FTimerDelegate::CreateUObject(Player, &AEHPlayer::FreezeAnimation, true, Delay), 0.3f, false);
+
+	FTimerHandle UnfreezeHandle;
+	TimerManager.SetTimer(UnfreezeHandle, FTimerDelegate::CreateUObject(Player, &AEHPlayer::FreezeAnimation, false, 0.f), Delay + Duration, false);
 }
 
 void AEndingDirector::OnTalkFinished()
