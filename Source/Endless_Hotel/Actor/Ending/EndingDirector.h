@@ -82,6 +82,9 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Ending|NewsPaper")
 	float ZoomDuration = 5.f;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Ending|NewsPaper")
+	FTransform TeleportTrans;
+
 #pragma endregion
 
 };

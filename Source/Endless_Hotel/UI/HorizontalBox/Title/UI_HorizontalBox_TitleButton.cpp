@@ -38,7 +38,6 @@ void UUI_HorizontalBox_TitleButton::Click_Button()
 	case ETitleButtonType::Start:
 	{
 		auto* Subsystem = GetGameInstance()->GetSubsystem<UEHGameSystem>();
-		Subsystem->ResetGameSystem();
 
 		auto* Player = Cast<AEHPlayer>(UGameplayStatics::GetPlayerCharacter(GetWorld(), 0));
 		Player->RespawnPlayer();
@@ -59,10 +58,16 @@ void UUI_HorizontalBox_TitleButton::Click_Button()
 			PC->SetPlayerInputAble(false);
 
 			FTimerHandle InputHandle;
-			GetWorld()->GetTimerManager().SetTimer(InputHandle, FTimerDelegate::CreateWeakLambda(this, [this, PC]() {PC->SetPlayerInputAble(true); }), Duration, false);
+			GetWorld()->GetTimerManager().SetTimer(InputHandle, FTimerDelegate::CreateWeakLambda(this, [this, PC, Subsystem]()
+				{
+					PC->SetPlayerInputAble(true);
+					Subsystem->OnGameStart.Broadcast();
+				}), Duration, false);
 		}
 		else
 		{
+			Subsystem->OnGameStart.Broadcast();
+
 			UICon->OpenWidget(EWidgetType::HUD_Loading, true, Duration);
 
 			CameraManager->PossessCamera(ECameraType::SandClock, Duration);

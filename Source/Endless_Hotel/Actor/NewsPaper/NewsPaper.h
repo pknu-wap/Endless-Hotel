@@ -22,16 +22,20 @@ private:
 
 public:
 	void AttachToHand();
+	void DisappearNewsPaper();
 
 private:
 	UPROPERTY(EditDefaultsOnly)
 	TObjectPtr<UStaticMeshComponent> SM_NewsPaper;
 
-	UPROPERTY(EditDefaultsOnly)
-	TObjectPtr<class UCameraComponent> Camera;
-
 	UPROPERTY(EditDefaultsOnly, Category = "NewsPaper")
 	TObjectPtr<USoundWave> SW_NewsPaper;
+
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> MID_NewsPaper;
+
+	FTimerHandle OpacityHandle;
+	float OpacityValue = 1.f;
 
 #pragma endregion
 

@@ -32,6 +32,13 @@ public:
 
 #pragma endregion
 
+#pragma region Start
+
+private:
+	void OnStartedGame();
+
+#pragma endregion
+
 #pragma region Progression
 
 private:

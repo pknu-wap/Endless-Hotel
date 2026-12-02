@@ -29,7 +29,7 @@ public:
 
 #pragma region Reset
 
-public:
+private:
 	void ResetGameSystem();
 
 #pragma endregion
@@ -48,7 +48,15 @@ private:
 	EGameProgression GameProgression = EGameProgression::CheckIn;
 
 #pragma endregion
-	
+
+#pragma region Start
+
+public:
+	DECLARE_MULTICAST_DELEGATE(FOnGameStart);
+	FOnGameStart OnGameStart;
+
+#pragma endregion
+
 #pragma region Clear
 
 public:

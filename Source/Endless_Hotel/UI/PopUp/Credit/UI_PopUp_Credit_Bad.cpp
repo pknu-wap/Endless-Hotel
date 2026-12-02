@@ -67,9 +67,9 @@ void UUI_PopUp_Credit_Bad::OnFinishedAnimation()
 	GameInstance->SwitchDataLayer(EMapDataLayer::Hotel);
 
 	auto* GameSystem = GameInstance->GetSubsystem<UEHGameSystem>();
-	GameSystem->ResetGameSystem();
+	GameSystem->OnGameStart.Broadcast();
 
-	auto* UICon = GetGameInstance()->GetSubsystem<UUI_Controller>();
+	auto* UICon = GameInstance->GetSubsystem<UUI_Controller>();
 	UICon->CloseWidget();
 }
 
