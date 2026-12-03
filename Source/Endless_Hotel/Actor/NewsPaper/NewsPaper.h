@@ -37,6 +37,9 @@ private:
 	FTimerHandle OpacityHandle;
 	float OpacityValue = 1.f;
 
+	UPROPERTY(EditDefaultsOnly)
+	TObjectPtr<class UCineCameraComponent> Camera;
+
 #pragma endregion
 
 };

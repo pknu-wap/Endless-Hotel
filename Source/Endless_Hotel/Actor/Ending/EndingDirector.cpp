@@ -6,7 +6,7 @@
 #include "Player/Controller/EHPlayerController.h"
 #include "Player/Camera/EHPlayerCameraManager.h"
 #include "UI/Controller/UI_Controller.h"
-#include "UI/UI_Base.h"
+#include "UI/HUD/InGame/UI_HUD_InGame.h"
 #include "GameSystem/GameInstance/EHGameInstance.h"
 #include <Kismet/GameplayStatics.h>
 #include <Components/AudioComponent.h>
@@ -27,6 +27,10 @@ void AEndingDirector::BeginPlay()
 	Super::BeginPlay();
 
 	auto* UICon = GetGameInstance()->GetSubsystem<UUI_Controller>();
+	if (auto* UI_InGame = Cast<UUI_HUD_InGame>(UICon->GetHUDWidget()))
+	{
+		UI_InGame->ShowCrosshair(false);
+	}
 
 	DirectPlayerAction();
 
@@ -36,9 +40,6 @@ void AEndingDirector::BeginPlay()
 	FTimerHandle AnimHandle;
 	TimerManager.SetTimer(AnimHandle, FTimerDelegate::CreateWeakLambda(this, [this, UICon]()
 		{
-			UUI_Base* UI_InGame = UICon->GetHUDWidget();
-			UI_InGame->HideWidget();
-
 			auto* Player = Cast<AEHPlayer>(UGameplayStatics::GetPlayerCharacter(GetWorld(), 0));
 			Player->PlayAnimMontage(AM_TrueEnding);
 		}), 3.f, false);
@@ -51,10 +52,11 @@ void AEndingDirector::BeginPlay()
 	FTimerHandle PickUpHandle;
 	TimerManager.SetTimer(PickUpHandle, FTimerDelegate::CreateUObject(NewsPaper, &ANewsPaper::AttachToHand), PickUpDelay, false);
 
+	auto* CameraManager = Cast<AEHPlayerCameraManager>(UGameplayStatics::GetPlayerCameraManager(GetWorld(), 0));
+
 	FTimerHandle ZoomHandle;
-	TimerManager.SetTimer(ZoomHandle, FTimerDelegate::CreateWeakLambda(this, [this]()
+	TimerManager.SetTimer(ZoomHandle, FTimerDelegate::CreateWeakLambda(this, [this, CameraManager]()
 		{
-			auto* CameraManager = Cast<AEHPlayerCameraManager>(UGameplayStatics::GetPlayerCameraManager(GetWorld(), 0));
 			CameraManager->PossessCamera(NewsPaper, ZoomDuration);
 		}), ZoomDelay, false);
 
@@ -62,19 +64,21 @@ void AEndingDirector::BeginPlay()
 	GameInstance->ActiveAdditionalDataLayer(EMapDataLayer::Hotel, true);
 
 	FTimerHandle TeleportHandle;
-	TimerManager.SetTimer(TeleportHandle, FTimerDelegate::CreateWeakLambda(this, [this]()
+	TimerManager.SetTimer(TeleportHandle, FTimerDelegate::CreateWeakLambda(this, [this, CameraManager]()
 		{
 			NewsPaper->SetActorTransform(TeleportTrans);
 			NewsPaper->DisappearNewsPaper();
+
+			CameraManager->PossessCamera(CreditStartCamera, 3.f);
 		}), ZoomDelay + ZoomDuration, false);
 
 	FTimerHandle CreditHandle;
 	TimerManager.SetTimer(CreditHandle, FTimerDelegate::CreateWeakLambda(this, [this, UICon]()
 		{
 			UICon->OpenWidget(EWidgetType::PopUp_Credit_True);
-		}), ZoomDelay + ZoomDuration + 1.f, false);
+		}), ZoomDelay + ZoomDuration + 3.5f, false);
 
-	constexpr float FreezeDelay = 72.9f;
+	constexpr float FreezeDelay = 75.0f;
 	constexpr float FreezeDuration = 15.f;
 	FreezePlayerAnimation(FreezeDelay, FreezeDuration);
 }

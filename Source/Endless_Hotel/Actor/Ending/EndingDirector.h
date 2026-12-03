@@ -77,13 +77,16 @@ private:
 	float PickUpDelay = 71.f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Ending|NewsPaper")
-	float ZoomDelay = 80.f;
+	float ZoomDelay = 79.f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Ending|NewsPaper")
 	float ZoomDuration = 5.f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Ending|NewsPaper")
 	FTransform TeleportTrans;
+
+	UPROPERTY(EditInstanceOnly)
+	TObjectPtr<AActor> CreditStartCamera;
 
 #pragma endregion
 

@@ -32,6 +32,11 @@ public class Endless_Hotel : ModuleRules
             "OnlineSubsystemUtils"
         });
 
+        PrivateDependencyModuleNames.AddRange(new string[]
+        {
+            "CinematicCamera"
+        });
+
         PrivateIncludePaths.Add("Endless_Hotel");
         PublicDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore" });
 
