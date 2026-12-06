@@ -18,4 +18,15 @@ public:
 
 #pragma endregion
 
+#pragma region Color
+
+private:
+	void PlayChangeColorSound();
+
+private:
+	UPROPERTY(EditAnywhere, Category = "Sound")
+	TObjectPtr<class USoundWave> Sound_LightBlue;
+
+#pragma endregion
+
 };

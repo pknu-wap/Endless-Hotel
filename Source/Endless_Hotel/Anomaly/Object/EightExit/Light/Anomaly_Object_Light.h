@@ -76,14 +76,14 @@ private:
 	void ChangeLightColor();
 
 private:
-	UPROPERTY(EditAnywhere, Category = "Sound")
-	TObjectPtr<class USoundWave> Sound_LightBlue;
-
 	UPROPERTY(EditAnywhere, Category = "Color")
 	FLinearColor OriginalColor;
 
 	UPROPERTY(EditAnywhere, Category = "Color")
 	FLinearColor ChangeColor;
+
+	UPROPERTY(EditAnywhere, Category = "Color")
+	float ChangeDelay = 1.f;
 
 #pragma endregion
 
