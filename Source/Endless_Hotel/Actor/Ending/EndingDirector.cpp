@@ -64,19 +64,23 @@ void AEndingDirector::BeginPlay()
 	GameInstance->ActiveAdditionalDataLayer(EMapDataLayer::Hotel, true);
 
 	FTimerHandle TeleportHandle;
-	TimerManager.SetTimer(TeleportHandle, FTimerDelegate::CreateWeakLambda(this, [this, CameraManager]()
+	TimerManager.SetTimer(TeleportHandle, FTimerDelegate::CreateWeakLambda(this, [this]()
 		{
 			NewsPaper->SetActorTransform(TeleportTrans);
 			NewsPaper->DisappearNewsPaper();
-
-			CameraManager->PossessCamera(CreditStartCamera, 3.f);
 		}), ZoomDelay + ZoomDuration, false);
+
+	FTimerHandle CameraHandle;
+	TimerManager.SetTimer(CameraHandle, FTimerDelegate::CreateWeakLambda(this, [this, CameraManager]()
+		{
+			CameraManager->PossessCamera(CreditStartCamera, 3.f);
+		}), ZoomDelay + ZoomDuration + 3.f, false);
 
 	FTimerHandle CreditHandle;
 	TimerManager.SetTimer(CreditHandle, FTimerDelegate::CreateWeakLambda(this, [this, UICon]()
 		{
 			UICon->OpenWidget(EWidgetType::PopUp_Credit_True);
-		}), ZoomDelay + ZoomDuration + 3.5f, false);
+		}), ZoomDelay + ZoomDuration + 6.5f, false);
 
 	constexpr float FreezeDelay = 75.0f;
 	constexpr float FreezeDuration = 15.f;
