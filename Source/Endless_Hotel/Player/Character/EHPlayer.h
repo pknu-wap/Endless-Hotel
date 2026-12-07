@@ -60,10 +60,12 @@ private:
 
 #pragma region Die & Revive
 
+public:
+	void FreezeAnimation(bool bFreeze, float Duration = 0.f);
+
 private:
 	void DiePlayer(const EDeathReason& DeathReason);
 	void RevivePlayer();
-	void FreezeAnimation(bool bFreeze, float Duration = 0.f);
 	void FinishRevivePlayer();
 
 public:

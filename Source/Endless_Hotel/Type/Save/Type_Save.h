@@ -15,6 +15,11 @@ struct FSaveData_Setting
 	GENERATED_BODY()
 
 public:
+	// Localization
+	UPROPERTY(SaveGame)
+	bool bFirstAutoLocalization = true;
+
+public:
 	// Tutorial
 	UPROPERTY(SaveGame)
 	bool bDontShowAgain = false;

@@ -29,6 +29,8 @@ void UEHGameSystem::Initialize(FSubsystemCollectionBase& Collection)
 	GameClearEvent.AddUObject(this, &UEHGameSystem::GameClear);
 
 	GameProgression = USaveManager::LoadData_Progression().Progression;
+
+	OnGameStart.AddUObject(this, &ThisClass::ResetGameSystem);
 }
 
 #pragma endregion

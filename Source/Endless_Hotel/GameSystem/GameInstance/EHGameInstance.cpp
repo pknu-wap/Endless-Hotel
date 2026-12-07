@@ -6,6 +6,7 @@
 #include <WorldPartition/DataLayer/DataLayerSubsystem.h>
 #include <GameFramework/GameUserSettings.h>
 #include <Internationalization/Internationalization.h>
+#include <Kismet/KismetInternationalizationLibrary.h>
 
 #pragma region Base
 
@@ -18,18 +19,57 @@ void UEHGameInstance::Init()
 	Settings->ApplySettings(false);
 
 	auto Data_Setting = USaveManager::LoadData_Setting();
-	auto& CultureSetting = FInternationalization::Get();
+	static const TArray<FString> SupportedLanguages = { TEXT("en-US"), TEXT("ko-KR"), TEXT("ru"), TEXT("it"), TEXT("pt-BR"), TEXT("zh-Hans"), TEXT("es"), TEXT("ja") };
+	FString TargetLanguage;
 
 	switch (Data_Setting.Language)
 	{
 	case EOptionValue::English:
-		CultureSetting.SetCurrentCulture(TEXT("en-US"));
+		TargetLanguage = TEXT("en-US");
 		break;
 
 	case EOptionValue::Korean:
-		CultureSetting.SetCurrentCulture(TEXT("ko-KR"));
+		TargetLanguage = TEXT("ko-KR");
+		break;
+
+	case EOptionValue::Russian:
+		TargetLanguage = TEXT("ru");
+		break;
+
+	case EOptionValue::Italian:
+		TargetLanguage = TEXT("it");
+		break;
+
+	case EOptionValue::BrazilianPortuguese:
+		TargetLanguage = TEXT("pt-BR");
+		break;
+
+	case EOptionValue::SimplifiedChinese:
+		TargetLanguage = TEXT("zh-Hans");
+		break;
+
+	case EOptionValue::Spanish:
+		TargetLanguage = TEXT("es");
+		break;
+
+	case EOptionValue::Japanese:
+		TargetLanguage = TEXT("ja");
 		break;
 	}
+
+	if (Data_Setting.bFirstAutoLocalization)
+	{
+		const FString OSLanguage = FPlatformMisc::GetDefaultLanguage();
+		TargetLanguage = UKismetInternationalizationLibrary::GetSuitableCulture(SupportedLanguages, OSLanguage, TEXT("en-US"));
+
+		int32 Index = SupportedLanguages.Find(TargetLanguage);
+		Index = Index == INDEX_NONE ? 0 : Index;
+		Data_Setting.Language = static_cast<EOptionValue>(19 + Index);
+		Data_Setting.bFirstAutoLocalization = false;
+	}
+
+	USaveManager::SaveData_Setting(Data_Setting);
+	UKismetInternationalizationLibrary::SetCurrentLanguage(TargetLanguage, false);
 }
 
 #pragma endregion
@@ -105,6 +145,9 @@ UDataLayerAsset* UEHGameInstance::GetDataLayerAsset(const EMapDataLayer& Target)
 	case EMapDataLayer::Lobby:
 		return PDA_Map->DL_Lobby.LoadSynchronous();
 
+	case EMapDataLayer::FireLobby:
+		return PDA_Map->DL_FireLobby.LoadSynchronous();
+
 	case EMapDataLayer::Hotel:
 		return PDA_Map->DL_Hotel.LoadSynchronous();
 
@@ -116,6 +159,12 @@ UDataLayerAsset* UEHGameInstance::GetDataLayerAsset(const EMapDataLayer& Target)
 
 	case EMapDataLayer::Choice:
 		return PDA_Map->DL_Choice.LoadSynchronous();
+
+	case EMapDataLayer::Eye:
+		return PDA_Map->DL_Eye.LoadSynchronous();
+
+	case EMapDataLayer::Hospital:
+		return PDA_Map->DL_Hospital.LoadSynchronous();
 	}
 
 	return nullptr;

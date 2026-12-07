@@ -168,16 +168,43 @@ void UUI_ComboBox_Setting::SetOption_Language(FName OptionValue)
 	FSaveData_Setting& Data = UI_Setting->GetSettingData();
 	Data.Language = Value;
 
+	FString TargetLanguage;
 	switch (Value)
 	{
 	case EOptionValue::English:
-		FInternationalization::Get().SetCurrentCulture(TEXT("en-US"));
+		TargetLanguage = TEXT("en-US");
 		break;
 
 	case EOptionValue::Korean:
-		FInternationalization::Get().SetCurrentCulture(TEXT("ko-KR"));
+		TargetLanguage = TEXT("ko-KR");
+		break;
+
+	case EOptionValue::Russian:
+		TargetLanguage = TEXT("ru");
+		break;
+
+	case EOptionValue::Italian:
+		TargetLanguage = TEXT("it");
+		break;
+
+	case EOptionValue::BrazilianPortuguese:
+		TargetLanguage = TEXT("pt-BR");
+		break;
+
+	case EOptionValue::SimplifiedChinese:
+		TargetLanguage = TEXT("zh-Hans");
+		break;
+
+	case EOptionValue::Spanish:
+		TargetLanguage = TEXT("es");
+		break;
+
+	case EOptionValue::Japanese:
+		TargetLanguage = TEXT("ja");
 		break;
 	}
+
+	FInternationalization::Get().SetCurrentCulture(TargetLanguage);
 }
 
 #pragma endregion

@@ -22,6 +22,9 @@ public:
 	TSoftObjectPtr<UDataLayerAsset> DL_Lobby;
 
 	UPROPERTY(EditAnywhere, Category = "DataLayer", meta = (AssetBundles = "DataLayer"))
+	TSoftObjectPtr<UDataLayerAsset> DL_FireLobby;
+
+	UPROPERTY(EditAnywhere, Category = "DataLayer", meta = (AssetBundles = "DataLayer"))
 	TSoftObjectPtr<UDataLayerAsset> DL_Hotel;
 
 	UPROPERTY(EditAnywhere, Category = "DataLayer", meta = (AssetBundles = "DataLayer"))
@@ -32,4 +35,10 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "DataLayer", meta = (AssetBundles = "DataLayer"))
 	TSoftObjectPtr<UDataLayerAsset> DL_Choice;
+
+	UPROPERTY(EditAnywhere, Category = "DataLayer", meta = (AssetBundles = "DataLayer"))
+	TSoftObjectPtr<UDataLayerAsset> DL_Eye;
+
+	UPROPERTY(EditAnywhere, Category = "DataLayer", meta = (AssetBundles = "DataLayer"))
+	TSoftObjectPtr<UDataLayerAsset> DL_Hospital;
 };

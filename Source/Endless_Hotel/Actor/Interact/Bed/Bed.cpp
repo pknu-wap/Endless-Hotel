@@ -1,6 +1,7 @@
 ﻿// Copyright by 2026-1 WAP Game 2 team
 
 #include "Actor/Interact/Bed/Bed.h"
+#include "GameSystem/GameInstance/EHGameInstance.h"
 #include "GameSystem/SubSystem/EHGameSystem.h"
 #include "GameSystem/SubSystem/FloorProgressSubsystem.h"
 #include "Player/Character/EHPlayer.h"
@@ -18,22 +19,21 @@ void ABed::BeginPlay()
 {
 	Super::BeginPlay();
 
-	auto* GameSystem = GetGameInstance()->GetSubsystem<UEHGameSystem>();
+	auto* GameInstance = GetGameInstance<UEHGameInstance>();
+	if (GameInstance->GetCurrentDataLayer() == EMapDataLayer::Hotel)
+	{
+		OnStartedGame();
+	}
+
+	auto* GameSystem = GameInstance->GetSubsystem<UEHGameSystem>();
 	GameSystem->OnProgressionChanged.AddUObject(this, &ThisClass::OnChangedProgression);
+	GameSystem->OnGameStart.AddUObject(this, &ThisClass::OnStartedGame);
 
 	bool bActive = GameSystem->GetGameProgression() == EGameProgression::CheckIn;
 	Component_Interact->ActiveInteract(bActive);
 
 	auto* Player = Cast<AEHPlayer>(UGameplayStatics::GetPlayerCharacter(GetWorld(), 0));
 	Player->OnRevive.AddWeakLambda(this, [this]() {StartWakeUp(AM_BriefWakeUp, true); });
-
-	auto* FloorSub = GetGameInstance()->GetSubsystem<UFloorProgressSubsystem>();
-	if (GameSystem->GetGameProgression() != EGameProgression::CheckIn && FloorSub->GetIsFirstFloor())
-	{
-		bool bGameClear = GameSystem->IsGameClear();
-		UAnimMontage* TargetMontage = bGameClear ? AM_BriefWakeUp : AM_WakeUp;
-		StartWakeUp(TargetMontage, bGameClear);
-	}
 }
 
 void ABed::EndPlay(EEndPlayReason::Type EndPlayReason)
@@ -67,6 +67,23 @@ void ABed::Interact(AEHCharacter* Interacter)
 	case EInteractType::Rest:
 		StartRest();
 		break;
+	}
+}
+
+#pragma endregion
+
+#pragma region Start
+
+void ABed::OnStartedGame()
+{
+	auto* GameInstance = GetGameInstance();
+	auto* GameSystem = GameInstance->GetSubsystem<UEHGameSystem>();
+	auto* FloorSub = GameInstance->GetSubsystem<UFloorProgressSubsystem>();
+	if (GameSystem->GetGameProgression() != EGameProgression::CheckIn && FloorSub->GetIsFirstFloor())
+	{
+		bool bGameClear = GameSystem->IsGameClear();
+		UAnimMontage* TargetMontage = bGameClear ? AM_BriefWakeUp : AM_WakeUp;
+		StartWakeUp(TargetMontage, bGameClear);
 	}
 }
 

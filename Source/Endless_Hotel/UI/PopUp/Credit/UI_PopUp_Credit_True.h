@@ -18,6 +18,13 @@ public:
 
 #pragma endregion
 
+#pragma region Input
+
+protected:
+	virtual void Input_ESC() override {}
+
+#pragma endregion
+
 #pragma region Credit
 
 private:

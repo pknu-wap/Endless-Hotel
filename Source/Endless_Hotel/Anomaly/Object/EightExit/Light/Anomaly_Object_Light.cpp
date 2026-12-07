@@ -113,7 +113,7 @@ void AAnomaly_Object_Light::OnGeometryCollectionBreak(const FChaosBreakEvent& Br
 void AAnomaly_Object_Light::StartChangeColor()
 {
 	FTimerHandle ChangeHandle;
-	GetWorld()->GetTimerManager().SetTimer(ChangeHandle, this, &ThisClass::ChangeLightColor, LightIndex * 0.5f, false);
+	GetWorld()->GetTimerManager().SetTimer(ChangeHandle, this, &ThisClass::ChangeLightColor, ChangeDelay, false);
 }
 
 void AAnomaly_Object_Light::ChangeLightColor()
@@ -121,9 +121,6 @@ void AAnomaly_Object_Light::ChangeLightColor()
 	PointLight->SetLightColor(ChangeColor);
 	PointLight->SetIntensity(200.f);
 	PointLight->MarkRenderStateDirty();
-
-	AC->Sound = Sound_LightBlue;
-	AC->Play();
 }
 
 #pragma endregion

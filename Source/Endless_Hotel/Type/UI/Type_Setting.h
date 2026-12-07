@@ -54,7 +54,13 @@ enum class EOptionValue : uint8
 	W4H3				UMETA(DisplayName = "4:3"),
 	W16H10				UMETA(DisplayName = "16:10"),
 	English				UMETA(DisplayName = "English"),
-	Korean				UMETA(DisplayName = "한국어")
+	Korean				UMETA(DisplayName = "한국어"),
+	Russian				UMETA(DisplayName = "Русский"),
+	Italian				UMETA(DisplayName = "Italiano"),
+	BrazilianPortuguese UMETA(DisplayName = "Português (Brasil)"),
+	SimplifiedChinese	UMETA(DisplayName = "简体中文"),
+	Spanish				UMETA(DisplayName = "Español"),
+	Japanese			UMETA(DisplayName = "日本語")
 };
 
 UENUM(BlueprintType)

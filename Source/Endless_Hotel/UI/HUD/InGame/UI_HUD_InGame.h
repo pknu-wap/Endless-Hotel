@@ -60,8 +60,10 @@ private:
 
 #pragma region Crosshair
 
-private:
+public:
 	void ShowCrosshair(bool bIsStart);
+
+private:
 	void ChangeCrosshair(bool bCanInteract);
 
 private:
