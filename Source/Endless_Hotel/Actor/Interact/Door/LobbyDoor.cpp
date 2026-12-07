@@ -142,6 +142,9 @@ void ALobbyDoor::Interact(AEHCharacter* Interacter)
 
 void ALobbyDoor::RotateDoor(FRotator LeftRot, FRotator RightRot, USoundWave* DoorSound, float Duration)
 {
+	DoorLeft->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	DoorRight->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
 	FLatentActionInfo LatentInfo;
 	LatentInfo.UUID = __LINE__;
 	LatentInfo.CallbackTarget = this;
