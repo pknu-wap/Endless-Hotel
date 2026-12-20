@@ -40,7 +40,7 @@ public:
 
 protected:
 	UFUNCTION()
-	void UpdateWheelSpin(float Value);
+	void UpdateWheelSpin(float Value) const;
 
 	UFUNCTION()
 	void UpdateMove(float Value);

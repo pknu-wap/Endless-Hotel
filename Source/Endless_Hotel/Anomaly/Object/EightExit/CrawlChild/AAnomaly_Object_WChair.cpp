@@ -70,7 +70,7 @@ void AAnomaly_Object_WChair::StartRotate()
 	Timeline_RotateMove->PlayFromStart();
 }
 
-void AAnomaly_Object_WChair::UpdateWheelSpin(float Value)
+void AAnomaly_Object_WChair::UpdateWheelSpin(float Value) const
 {
 	FRotator Target1 = OriginalWheelRotation;
 	FRotator Target2 = OriginalWheelRotation;

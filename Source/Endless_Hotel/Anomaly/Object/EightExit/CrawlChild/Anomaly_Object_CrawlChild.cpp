@@ -1,24 +1,17 @@
 ﻿// Copyright by 2026-1 WAP Game 2 team
 
 #include "Anomaly/Object/EightExit/CrawlChild/Anomaly_Object_CrawlChild.h"
-#include "Anomaly/Object/EightExit/Ceiling/Anomaly_Object_Ceiling.h"
-#include "Anomaly/Event/EightExit/CrawlChild/Anomaly_CrawlChild.h"
-#include "Character/AI/CrawlChild/CrawlChild.h"
-#include "Player/Character/EHPlayer.h"
-#include "Player/Controller/EHPlayerController.h"
+
 #include <Components/AudioComponent.h>
-#include <Components/BoxComponent.h>
+#include <Components/StaticMeshComponent.h>
 #include <NiagaraComponent.h>
+#include <NiagaraDataInterfaceArrayFunctionLibrary.h>
+#include <TimerManager.h>
 
 #pragma region Base
 
 AAnomaly_Object_CrawlChild::AAnomaly_Object_CrawlChild(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
-    TriggerBox = CreateDefaultSubobject<UBoxComponent>(TEXT("TriggerBox"));
-    TriggerBox->SetupAttachment(RootComponent);
-    TriggerBox->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    TriggerBox->SetGenerateOverlapEvents(true);
-
     ObjectAC = CreateDefaultSubobject<UAudioComponent>(TEXT("ObjectAC"));
     ObjectAC->SetupAttachment(RootComponent);
     ObjectAC->SetAutoActivate(false);
@@ -36,8 +29,6 @@ void AAnomaly_Object_CrawlChild::BeginPlay()
 {
     Super::BeginPlay();
 
-    TriggerBox->OnComponentBeginOverlap.AddUniqueDynamic(this, &ThisClass::OnTriggerBox);
-
     Object->SetVisibility(false, false);
     Object->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     PillNiagara->SetVisibility(false);
@@ -49,8 +40,9 @@ void AAnomaly_Object_CrawlChild::BeginPlay()
 
 void AAnomaly_Object_CrawlChild::SetupCrawlChildObject()
 {
+    GetWorldTimerManager().ClearTimer(PillStartTimer);
     GetWorldTimerManager().ClearTimer(PillSpawnTimer);
-    GetWorldTimerManager().ClearTimer(ChildReleaseTimer);
+    GetWorldTimerManager().ClearTimer(PillHideTimer);
 
     PillNiagara->DeactivateImmediate();
     PillNiagara->SetVisibility(false);
@@ -59,88 +51,118 @@ void AAnomaly_Object_CrawlChild::SetupCrawlChildObject()
     Object->SetVisibility(false, false);
     Object->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
-    TriggerBox->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-
     ObjectAC->Stop();
     ChildAC->Stop();
-}
 
-void AAnomaly_Object_CrawlChild::OnCrawlChildSpawnedHandler(ACrawlChild* SpawnedCrawlChild)
-{
-    CrawlChild = SpawnedCrawlChild;
-}
-
-#pragma endregion
-
-#pragma region Trigger
-
-void AAnomaly_Object_CrawlChild::ActiveTriggerBox()
-{
-    TriggerBox->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-}
-
-void AAnomaly_Object_CrawlChild::OnTriggerBox(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
-{
-    AEHPlayer* Player = Cast<AEHPlayer>(OtherActor);
-    if (!Player)
-    {
-        return;
-    }
-
-    TriggerBox->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-
-    StartPillCollapse();
-
-    AEHPlayerController* PC = Cast<AEHPlayerController>(Player->GetController());
-    PC->bCanRun = true;
-    PC->bIsRunning = true;
-    PC->bCanCrouch = true;
-
-    Player->SetWalkSpeed(WALK_SPEED);
+    GetWorldTimerManager().SetTimer(PillStartTimer, this, &ThisClass::StartPillCollapse, FMath::Max(PillStartDelay, 0.1f), false);
 }
 
 #pragma endregion
 
 #pragma region Collapse
 
+void AAnomaly_Object_CrawlChild::ReleasePills()
+{
+    GetWorldTimerManager().ClearTimer(PillStartTimer);
+    GetWorldTimerManager().ClearTimer(PillSpawnTimer);
+
+    PillNiagara->SetVariableFloat(TEXT("User.SpawnRate"), 0.f);
+    PillNiagara->SetVariableInt(TEXT("User.State"), 2);
+    PillNiagara->SetVariableFloat(TEXT("User.ReleaseDuration"), PillReleaseDuration);
+
+    GetWorldTimerManager().SetTimer(PillHideTimer, this, &ThisClass::HidePills, FMath::Max(PillReleaseDuration, 0.1f), false);
+}
+
 void AAnomaly_Object_CrawlChild::StartPillCollapse()
 {
     if (PillNiagara->GetAsset())
     {
-        const FTransform ActorTransform = GetActorTransform();
-        const FVector Duration = FVector::ZeroVector;
-        PillNiagara->SetWorldLocation(AIEndTransform.GetLocation() + SpawnCenter);
+        GetWorldTimerManager().ClearTimer(PillHideTimer);
+        PillNiagara->SetWorldLocation(GetActorTransform().TransformPosition(SpawnCenter));
+        ApplyPathToNiagara();
 
+        const float SpawnDuration = FMath::Max(PillSpawnDuration, 0.1f);
         PillNiagara->SetVariableInt(TEXT("User.PillCount"), PillCount);
-        PillNiagara->SetVariableFloat(TEXT("User.SpawnRate"), PillCount / FMath::Max(PillSpawnDuration, 0.1f));
-        PillNiagara->SetVariablePosition(TEXT("User.WallPoint"), ActorTransform.TransformPosition(WallPoint));
-        PillNiagara->SetVariablePosition(TEXT("User.CornerPoint"), ActorTransform.TransformPosition(CornerPoint));
-        PillNiagara->SetVariablePosition(TEXT("User.HallEndPoint"), ActorTransform.TransformPosition(HallEndPoint));
-
+        PillNiagara->SetVariableFloat(TEXT("User.SpawnRate"), PillCount / SpawnDuration);
+        PillNiagara->SetVariableFloat(TEXT("User.PillSpawnDuration"), SpawnDuration);
+        PillNiagara->SetVariableFloat(TEXT("User.PillMeshSize"), PillMeshSize);
+        PillNiagara->SetVariableFloat(TEXT("User.PillDiameter"), PillDiameter);
+        PillNiagara->SetVariableFloat(TEXT("User.LaunchSpeed"), PillSpeed);
+        PillNiagara->SetVariableFloat(TEXT("User.FillHeight"), FillHeight);
+        PillNiagara->SetVariableFloat(TEXT("User.HallHalfWidth"), HallHalfWidth);
+        PillNiagara->SetVariableInt(TEXT("User.State"), 0);
         PillNiagara->SetVisibility(true);
         PillNiagara->Activate(true);
 
-        GetWorldTimerManager().SetTimer(PillSpawnTimer, this, &ThisClass::StopPillSpawn, FMath::Max(PillSpawnDuration, 0.1f), false);
-    }
-
-    GetWorldTimerManager().SetTimer(ChildReleaseTimer, this, &ThisClass::ReleaseChild, FMath::Max(ChildReleaseDelay, 0.01f), false);
-}
-
-void AAnomaly_Object_CrawlChild::StopPillSpawn()
-{
-    PillNiagara->Deactivate();
-}
-
-void AAnomaly_Object_CrawlChild::ReleaseChild()
-{
-    if (ACrawlChild* Child = CrawlChild.Get())
-    {
-        Child->DetachFromPlayer();
-        Child->SetActorTransform(AIEndTransform);
+        GetWorldTimerManager().SetTimer(PillSpawnTimer, this, &ThisClass::StopPillSpawn, SpawnDuration, false);
     }
 
     ObjectAC->Play();
     ChildAC->Play();
+}
+
+void AAnomaly_Object_CrawlChild::StopPillSpawn() const
+{
+    PillNiagara->SetVariableFloat(TEXT("User.SpawnRate"), 0.f);
+}
+
+void AAnomaly_Object_CrawlChild::HidePills() const
+{
+    PillNiagara->DeactivateImmediate();
+    PillNiagara->SetVisibility(false);
+}
+
+void AAnomaly_Object_CrawlChild::ApplyPathToNiagara()
+{
+    if (FlowPath.Num() < 2)
+    {
+        return;
+    }
+
+    const FTransform ActorTransform = GetActorTransform();
+    const FVector SpawnWorld = ActorTransform.TransformPosition(SpawnCenter);
+
+    TArray<FVector> WorldPath;
+    WorldPath.Reserve(FlowPath.Num());
+
+    float PathLength = 0.f;
+    float SpawnS = 0.f;
+    float CornerDist = 0.f;
+    float BestDistSq = TNumericLimits<float>::Max();
+
+    for (int32 i = 0; i < FlowPath.Num(); ++i)
+    {
+        WorldPath.Add(ActorTransform.TransformPosition(FlowPath[i]));
+        if (i == 0)
+        {
+            continue;
+        }
+        const FVector Start = WorldPath[i - 1];
+        const FVector Segment = WorldPath[i] - Start;
+        const float SegmentLength = Segment.Size();
+        const float Alpha = SegmentLength > KINDA_SMALL_NUMBER ? FMath::Clamp(FVector::DotProduct(SpawnWorld - Start, Segment) / (SegmentLength * SegmentLength), 0.f, 1.f) : 0.f;
+        const float DistSq = FVector::DistSquared(SpawnWorld, Start + Segment * Alpha);
+        if (DistSq < BestDistSq)
+        {
+            BestDistSq = DistSq;
+            SpawnS = PathLength + SegmentLength * Alpha;
+        }
+        PathLength += SegmentLength;
+        if (i == 1)
+        {
+            CornerDist = PathLength;
+        }
+    }
+
+    const float CellSize = FMath::Max(GridCellSize, 1.f);
+    UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayPosition(PillNiagara, TEXT("User.PathPoints"), WorldPath);
+
+    PillNiagara->SetVariableFloat(TEXT("User.PathLength"), PathLength);
+    PillNiagara->SetVariableFloat(TEXT("User.CornerDist"), CornerDist);
+    PillNiagara->SetVariableFloat(TEXT("User.SpawnS"), SpawnS);
+    PillNiagara->SetVariableFloat(TEXT("User.SpawnHeight"), FMath::Max(SpawnWorld.Z - WorldPath[0].Z, 0.f));
+    PillNiagara->SetVariableInt(TEXT("User.GridCountS"), FMath::Max(1, FMath::CeilToInt(PathLength / CellSize)));
+    PillNiagara->SetVariableInt(TEXT("User.GridCountL"), FMath::Max(1, FMath::RoundToInt(2.f * HallHalfWidth / CellSize)));
 }
 
 #pragma endregion
