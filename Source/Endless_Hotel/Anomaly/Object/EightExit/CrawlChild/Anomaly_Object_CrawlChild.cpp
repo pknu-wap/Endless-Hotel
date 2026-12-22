@@ -1,9 +1,12 @@
 ﻿// Copyright by 2026-1 WAP Game 2 team
 
 #include "Anomaly/Object/EightExit/CrawlChild/Anomaly_Object_CrawlChild.h"
-
+#include "Character/AI/CrawlChild/CrawlChild.h"
+#include "Character/AI/CrawlChild/CrawlChildController.h"
 #include <Components/AudioComponent.h>
 #include <Components/StaticMeshComponent.h>
+#include <GameFramework/PlayerController.h>
+#include <Kismet/GameplayStatics.h>
 #include <NiagaraComponent.h>
 #include <NiagaraDataInterfaceArrayFunctionLibrary.h>
 #include <TimerManager.h>
@@ -16,9 +19,9 @@ AAnomaly_Object_CrawlChild::AAnomaly_Object_CrawlChild(const FObjectInitializer&
     ObjectAC->SetupAttachment(RootComponent);
     ObjectAC->SetAutoActivate(false);
 
-    ChildAC = CreateDefaultSubobject<UAudioComponent>(TEXT("ChildAC"));
-    ChildAC->SetupAttachment(RootComponent);
-    ChildAC->SetAutoActivate(false);
+    PillWaveAC = CreateDefaultSubobject<UAudioComponent>(TEXT("PillWaveAC"));
+    PillWaveAC->SetupAttachment(RootComponent);
+    PillWaveAC->SetAutoActivate(false);
 
     PillNiagara = CreateDefaultSubobject<UNiagaraComponent>(TEXT("PillNiagara"));
     PillNiagara->SetupAttachment(RootComponent);
@@ -43,6 +46,8 @@ void AAnomaly_Object_CrawlChild::SetupCrawlChildObject()
     GetWorldTimerManager().ClearTimer(PillStartTimer);
     GetWorldTimerManager().ClearTimer(PillSpawnTimer);
     GetWorldTimerManager().ClearTimer(PillHideTimer);
+    GetWorldTimerManager().ClearTimer(ChildMoveTimer);
+    EndCameraShake();
 
     PillNiagara->DeactivateImmediate();
     PillNiagara->SetVisibility(false);
@@ -52,7 +57,7 @@ void AAnomaly_Object_CrawlChild::SetupCrawlChildObject()
     Object->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
     ObjectAC->Stop();
-    ChildAC->Stop();
+    PillWaveAC->Stop();
 
     GetWorldTimerManager().SetTimer(PillStartTimer, this, &ThisClass::StartPillCollapse, FMath::Max(PillStartDelay, 0.1f), false);
 }
@@ -65,6 +70,9 @@ void AAnomaly_Object_CrawlChild::ReleasePills()
 {
     GetWorldTimerManager().ClearTimer(PillStartTimer);
     GetWorldTimerManager().ClearTimer(PillSpawnTimer);
+    GetWorldTimerManager().ClearTimer(ChildMoveTimer);
+    EndCameraShake();
+    CrawlChildRef.Reset();
 
     PillNiagara->SetVariableFloat(TEXT("User.SpawnRate"), 0.f);
     PillNiagara->SetVariableInt(TEXT("User.State"), 2);
@@ -98,7 +106,10 @@ void AAnomaly_Object_CrawlChild::StartPillCollapse()
     }
 
     ObjectAC->Play();
-    ChildAC->Play();
+    PillWaveAC->Play();
+
+    StartCameraShake();
+    GetWorldTimerManager().SetTimer(ChildMoveTimer, this, &ThisClass::MoveChildToTransform, FMath::Max(ChildMoveDelay, 0.1f), false);
 }
 
 void AAnomaly_Object_CrawlChild::StopPillSpawn() const
@@ -163,6 +174,92 @@ void AAnomaly_Object_CrawlChild::ApplyPathToNiagara()
     PillNiagara->SetVariableFloat(TEXT("User.SpawnHeight"), FMath::Max(SpawnWorld.Z - WorldPath[0].Z, 0.f));
     PillNiagara->SetVariableInt(TEXT("User.GridCountS"), FMath::Max(1, FMath::CeilToInt(PathLength / CellSize)));
     PillNiagara->SetVariableInt(TEXT("User.GridCountL"), FMath::Max(1, FMath::RoundToInt(2.f * HallHalfWidth / CellSize)));
+}
+
+#pragma endregion
+
+#pragma region Shake
+
+void AAnomaly_Object_CrawlChild::StartCameraShake()
+{
+    EndCameraShake();
+
+    bIsShaking = true;
+    ShakeStartTime = GetWorld()->GetTimeSeconds();
+    LastShakeOffset = FVector2D::ZeroVector;
+
+    GetWorldTimerManager().SetTimer(PillShakeTimer, this, &ThisClass::TickCameraShake, 0.016f, true);
+    GetWorldTimerManager().SetTimer(PillShakeEndTimer, this, &ThisClass::EndCameraShake, FMath::Max(PillShakeDuration, 0.1f), false);
+}
+
+void AAnomaly_Object_CrawlChild::TickCameraShake()
+{
+    APlayerController* PlayerController = UGameplayStatics::GetPlayerController(this, 0);
+    if (!PlayerController)
+    {
+        return;
+    }
+
+    const float Elapsed = GetWorld()->GetTimeSeconds() - ShakeStartTime;
+    const FVector2D Offset = GetShakeOffset(Elapsed);
+    const FVector2D Delta = Offset - LastShakeOffset;
+
+    PlayerController->AddPitchInput(Delta.X);
+    PlayerController->AddYawInput(Delta.Y);
+    LastShakeOffset = Offset;
+}
+
+void AAnomaly_Object_CrawlChild::EndCameraShake()
+{
+    GetWorldTimerManager().ClearTimer(PillShakeTimer);
+    GetWorldTimerManager().ClearTimer(PillShakeEndTimer);
+
+    if (!bIsShaking)
+    {
+        return;
+    }
+    bIsShaking = false;
+
+    if (APlayerController* PlayerController = UGameplayStatics::GetPlayerController(this, 0))
+    {
+        PlayerController->AddPitchInput(-LastShakeOffset.X);
+        PlayerController->AddYawInput(-LastShakeOffset.Y);
+    }
+    LastShakeOffset = FVector2D::ZeroVector;
+}
+
+FVector2D AAnomaly_Object_CrawlChild::GetShakeOffset(float Elapsed) const
+{
+    const float Duration = FMath::Max(PillShakeDuration, 0.1f);
+    const float Envelope = FMath::Clamp(Elapsed / 0.03f, 0.f, 1.f) * FMath::Exp(-3.f * Elapsed / Duration) * FMath::Clamp((Duration - Elapsed) / 0.3f, 0.f, 1.f);
+    const float Angle = 2.f * PI * PillShakeFrequency * Elapsed;
+
+    return FVector2D(FMath::Sin(Angle), FMath::Sin(Angle * 1.37f + 1.3f)) * PillShakeAmount * Envelope;
+}
+
+#pragma endregion
+
+#pragma region Child
+
+void AAnomaly_Object_CrawlChild::SetCrawlChild(ACrawlChild* NewChild)
+{
+    CrawlChildRef = NewChild;
+}
+
+void AAnomaly_Object_CrawlChild::MoveChildToTransform()
+{
+    ACrawlChild* Child = CrawlChildRef.Get();
+    if (!Child)
+    {
+        return;
+    }
+
+    if (auto* Controller = Cast<ACrawlChildController>(Child->GetController()))
+    {
+        Controller->FallFromWheelChair();
+    }
+
+    Child->SetActorTransform(ChildMoveTransform, false, nullptr, ETeleportType::TeleportPhysics);
 }
 
 #pragma endregion

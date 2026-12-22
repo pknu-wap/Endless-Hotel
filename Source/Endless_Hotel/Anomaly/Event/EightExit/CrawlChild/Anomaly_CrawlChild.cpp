@@ -6,7 +6,6 @@
 #include "Anomaly/Object/EightExit/CrawlChild/AAnomaly_Object_WChair.h"
 #include "Anomaly/Object/EightExit/Door/Anomaly_Object_Door.h"
 #include "Character/AI/CrawlChild/CrawlChild.h"
-#include "UI/Controller/UI_Controller.h"
 
 #pragma region CrawlChild
 
@@ -36,6 +35,7 @@ void AAnomaly_CrawlChild::DisableAnomaly()
 	{
 		CrawlChild->Destroy();
 	}
+	DispatchToObject<AAnomaly_Object_CrawlChild>(&AAnomaly_Object_CrawlChild::ReleasePills);
 	Super::DisableAnomaly();
 }
 
@@ -48,6 +48,7 @@ void AAnomaly_CrawlChild::StartCrawlChild()
 	CrawlChild = GetWorld()->SpawnActor<ACrawlChild>(CrawlChildClass, AIStartTransform);
 	CrawlChild->SetOwnerAnomalyEvent(this);
 	DispatchToObject<AAnomaly_Object_WChair>(&AAnomaly_Object_WChair::OnCrawlChildSpawnedHandler, CrawlChild.Get());
+	DispatchToObject<AAnomaly_Object_CrawlChild>(&AAnomaly_Object_CrawlChild::SetCrawlChild, CrawlChild.Get());
 	ACrawlChildController* CrawlChildController = Cast<ACrawlChildController>(CrawlChild->GetController());
 	CrawlChildController->StartWithWheelChair();
 }

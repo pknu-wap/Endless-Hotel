@@ -24,7 +24,7 @@ protected:
     TObjectPtr<class UAudioComponent> ObjectAC;
 
     UPROPERTY(EditAnywhere, Category = "Sound")
-    TObjectPtr<class UAudioComponent> ChildAC;
+    TObjectPtr<class UAudioComponent> PillWaveAC;
 
     UPROPERTY(EditAnywhere, Category = "Transform")
     FTransform StartTransform;
@@ -41,7 +41,6 @@ public:
 #pragma region Collapse
 
 public:
-    UFUNCTION(BlueprintCallable, Category = "Collapse")
     void ReleasePills();
 
 private:
@@ -94,6 +93,56 @@ private:
     FTimerHandle PillStartTimer;
     FTimerHandle PillSpawnTimer;
     FTimerHandle PillHideTimer;
+
+#pragma endregion
+
+#pragma region Shake
+
+private:
+    void StartCameraShake();
+    void TickCameraShake();
+    void EndCameraShake();
+    FVector2D GetShakeOffset(float Elapsed) const;
+
+protected:
+    UPROPERTY(EditAnywhere, Category = "Collapse|Shake", meta = (ClampMin = "0"))
+    float PillShakeAmount = 1.f;
+
+    UPROPERTY(EditAnywhere, Category = "Collapse|Shake", meta = (ClampMin = "0.1"))
+    float PillShakeFrequency = 14.f;
+
+    UPROPERTY(EditAnywhere, Category = "Collapse|Shake", meta = (ClampMin = "0.1"))
+    float PillShakeDuration = 1.2f;
+
+private:
+    FTimerHandle PillShakeTimer;
+    FTimerHandle PillShakeEndTimer;
+
+    bool bIsShaking = false;
+    float ShakeStartTime = 0.f;
+    FVector2D LastShakeOffset = FVector2D::ZeroVector;
+
+#pragma endregion
+
+#pragma region Child
+
+public:
+    void SetCrawlChild(class ACrawlChild* NewChild);
+
+private:
+    void MoveChildToTransform();
+
+protected:
+    UPROPERTY(EditAnywhere, Category = "Collapse|Child", meta = (ClampMin = "0.1"))
+    float ChildMoveDelay = 4.f;
+
+    UPROPERTY(EditAnywhere, Category = "Collapse|Child", meta = (MakeEditWidget = true))
+    FTransform ChildMoveTransform;
+
+private:
+    TWeakObjectPtr<class ACrawlChild> CrawlChildRef;
+
+    FTimerHandle ChildMoveTimer;
 
 #pragma endregion
 
