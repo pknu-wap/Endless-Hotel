@@ -10,16 +10,16 @@ UCLASS()
 class ENDLESS_HOTEL_API ACrawlChildController : public ABaseAIController
 {
 	GENERATED_BODY()
-	
-#pragma region PlayAnimation
 
-protected:
-	UPROPERTY(EditAnywhere, Category = "AnimationConfig");
-	TArray<float> AnimationLengths;
+#pragma region PlayAnimation
 
 public:
 	void StartWithWheelChair();
 	void FallFromWheelChair();
+
+protected:
+	UPROPERTY(EditAnywhere, Category = "AnimationConfig", meta = (ClampMin = "0.01"))
+	float CrawlStartDelay = 0.2f;
 
 #pragma endregion
 
@@ -31,9 +31,6 @@ protected:
 
 	UPROPERTY(EditAnywhere, Category = "CrawlChild|Seat")
 	FTransform SeatOffsetTransform;
-
-	UPROPERTY(EditAnywhere, Category = "CrawlChild|GetOff")
-	FTransform GetOffOffsetTransform;
 
 #pragma endregion
 

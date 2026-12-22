@@ -4,9 +4,7 @@
 #include "CrawlChild.h"
 #include "CrawlChildAnimInstance.h"
 #include "Anomaly/Object/EightExit/CrawlChild/AAnomaly_Object_WChair.h"
-#include "Player/Character/EHPlayer.h"
 #include <GameFrameWork/CharacterMovementComponent.h>
-#include <Kismet/GameplayStatics.h>
 
 #pragma region PlayAnimation
 
@@ -22,34 +20,34 @@ void ACrawlChildController::StartWithWheelChair()
 
 	auto* AnimInst = Cast<UCrawlChildAnimInstance>(CrawlChild->GetMesh()->GetAnimInstance());
 	AnimInst->bIsRiding = true;
-	
-	FTimerHandle DelayHandle;
-	GetWorld()->GetTimerManager().SetTimer(DelayHandle, FTimerDelegate::CreateWeakLambda(this, [this, AnimInst]()
-		{
-			FallFromWheelChair();
-			AnimInst->bIsRiding = false;
-			AnimInst->bIsFalling = true;
-		}), AnimationLengths[0], false);
 }
 
 void ACrawlChildController::FallFromWheelChair()
 {
-	//ToDo: 휠체어에서 떨어지는 연출
-	auto* AnimInst = Cast<UCrawlChildAnimInstance>(CrawlChild->GetMesh()->GetAnimInstance());
+	if (!CrawlChild.IsValid())
+	{
+		return;
+	}
 
 	const FDetachmentTransformRules DetachRules(EDetachmentRule::KeepWorld, true);
 	CrawlChild->DetachFromActor(DetachRules);
 	CrawlChild->SetActorEnableCollision(true);
-	CrawlChild->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 
-	AEHPlayer* Player = Cast<AEHPlayer>(UGameplayStatics::GetPlayerCharacter(GetWorld(), 0));
+	auto* AnimInst = Cast<UCrawlChildAnimInstance>(CrawlChild->GetMesh()->GetAnimInstance());
+	AnimInst->bIsRiding = false;
+
 	FTimerHandle DelayHandle;
-	GetWorld()->GetTimerManager().SetTimer(DelayHandle, FTimerDelegate::CreateWeakLambda(this, [this, Player, AnimInst]()
-		{
-			AnimInst->bIsFalling = false;
-			AnimInst->bIsCrawling = true;
-			MoveToActor(Player);
-		}), AnimationLengths[1], false);
+	GetWorld()->GetTimerManager().SetTimer(DelayHandle, FTimerDelegate::CreateWeakLambda(this, [this]()
+	{
+	   if (!CrawlChild.IsValid())
+	   {
+		  return;
+	   }
+	   if (auto* Anim = Cast<UCrawlChildAnimInstance>(CrawlChild->GetMesh()->GetAnimInstance()))
+	   {
+		  Anim->bIsCrawling = true;
+	   }
+	}), FMath::Max(CrawlStartDelay, 0.01f), false);
 }
 
 #pragma endregion
