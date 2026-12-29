@@ -3,9 +3,6 @@
 #pragma once
 
 #include "Anomaly/Object/Neapolitan/Doll/Anomaly_Object_Doll.h"
-#include <Components/AudioComponent.h>
-#include <Components/SkeletalMeshComponent.h>
-#include <Animation/AnimationAsset.h>
 #include <CoreMinimal.h>
 #include <Anomaly_Object_Windup.generated.h>
 
@@ -56,22 +53,14 @@ protected:
 
 protected:
 	UPROPERTY(EditAnywhere, Category = "Sound")
-	uint8 MaxWindupPlayCount = 5;
-
-	UPROPERTY(EditAnywhere, Category = "Sound")
 	float WindupPlayInterval = 3.0f;
-
-	uint8 CurrentWindupPlayCount = 0;
 
 	FTimerHandle WindupPlayHandle;
 
 public:
-	void WindupPlay();
 	void StopWindup();
 
 	void StartWindupLoop();
-	void WindupLoopTick();
-
 	void StartWrongLoop();
 
 #pragma endregion
@@ -80,13 +69,10 @@ public:
 
 protected:
 	UPROPERTY(EditAnywhere, Category = "Animation")
-	TObjectPtr<UAnimationAsset> WindupAnimation;
+	TObjectPtr<UAnimMontage> AM_Loop;
 
 	UPROPERTY(EditAnywhere, Category = "Animation|Wrong")
-	TObjectPtr<UAnimSequenceBase> WrongWindupAnimation;
-
-	UPROPERTY(EditAnywhere, Category = "Animation|Wrong")
-	int WrongPlayCount = 8;
+	TObjectPtr<UAnimMontage> AM_Wrong;
 
 	void PlayWindupAnimation();
 	void PlayWrongMontage();

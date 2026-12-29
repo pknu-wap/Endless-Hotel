@@ -27,8 +27,6 @@ void AAnomaly_Object_Windup::InitializeOnAnomalySpawned()
 	TimerManager.ClearTimer(DelayHandle);
 	TimerManager.ClearTimer(WindupPlayHandle);
 
-	CurrentWindupPlayCount = 0;
-
 	if (UAnimInstance* AnimInstance = SKM_Windup->GetAnimInstance())
 	{
 		AnimInstance->Montage_Stop(0.f);
@@ -66,27 +64,7 @@ void AAnomaly_Object_Windup::SetWindup()
 
 void AAnomaly_Object_Windup::StartWindupLoop()
 {
-	CurrentWindupPlayCount = 0;
-
-	WindupLoopTick();
-
-	GetWorld()->GetTimerManager().SetTimer(WindupPlayHandle, this, &ThisClass::WindupLoopTick, WindupPlayInterval, true);
-}
-
-void AAnomaly_Object_Windup::WindupLoopTick()
-{
-	if (CurrentWindupPlayCount >= MaxWindupPlayCount)
-	{
-		GetWorld()->GetTimerManager().ClearTimer(WindupPlayHandle);
-		return;
-	}
-	WindupPlay();
-	CurrentWindupPlayCount++;
-}
-
-void AAnomaly_Object_Windup::WindupPlay()
-{
-	PlayWindupAnimation();
+	GetWorld()->GetTimerManager().SetTimer(WindupPlayHandle, this, &ThisClass::PlayWindupAnimation, WindupPlayInterval, true);
 }
 
 void AAnomaly_Object_Windup::StopWindup()
@@ -98,8 +76,8 @@ void AAnomaly_Object_Windup::StopWindup()
 
 void AAnomaly_Object_Windup::StartWrongLoop()
 {
-	GetWorld()->GetTimerManager().ClearTimer(WindupPlayHandle);
-	SKM_Windup->Stop();
+	StopWindup();
+
 	PlayWrongMontage();
 }
 
@@ -109,19 +87,12 @@ void AAnomaly_Object_Windup::StartWrongLoop()
 
 void AAnomaly_Object_Windup::PlayWindupAnimation()
 {
-	SKM_Windup->SetAnimationMode(EAnimationMode::AnimationSingleNode);
-	SKM_Windup->SetAnimation(WindupAnimation);
-	SKM_Windup->SetPosition(0.0f, false);
-	SKM_Windup->Play(false);
+	SKM_Windup->PlayAnimation(AM_Loop, false);
 }
 
 void AAnomaly_Object_Windup::PlayWrongMontage()
 {
-	SKM_Windup->SetAnimationMode(EAnimationMode::AnimationBlueprint);
-
-	UAnimInstance* AnimInstance = SKM_Windup->GetAnimInstance();
-
-	AnimInstance->PlaySlotAnimationAsDynamicMontage(WrongWindupAnimation, TEXT("DefaultSlot"), 0.f, 0.f, 1.f, WrongPlayCount);
+	SKM_Windup->PlayAnimation(AM_Wrong, false);
 }
 
 #pragma endregion
