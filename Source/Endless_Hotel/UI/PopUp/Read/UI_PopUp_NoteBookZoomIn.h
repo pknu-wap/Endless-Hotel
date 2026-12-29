@@ -30,6 +30,11 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<class UTextBlock> Text_Description;
 
+	UPROPERTY()
+	TWeakObjectPtr<UTexture2D> OriginalTexture;
+
+	FText OriginalText;
+
 #pragma endregion
 
 #pragma region Button

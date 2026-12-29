@@ -105,6 +105,12 @@ void UUI_PopUp_NoteBook::ResetPageInfo()
 
 		NoteBook->ShowDescription(true, Index);
 	}
+
+	uint8 Index = 0;
+	for (UUI_Button_NoteBook* Btn : ZoomInButtons)
+	{
+		Btn->ButtonIndex = Index++;
+	}
 }
 
 void UUI_PopUp_NoteBook::TurnOverPage(bool bLeft)
@@ -133,6 +139,12 @@ void UUI_PopUp_NoteBook::TurnOverPage(bool bLeft)
 		ZoomInButtons[Index]->ButtonIndex = DesIndex;
 
 		NoteBook->ShowDescription(false, Index);
+	}
+
+	for (int32 Index = 0; Index < ZoomInButtons.Num(); ++Index)
+	{
+		UUI_Button_NoteBook* Btn = ZoomInButtons[Index];
+		Btn->ButtonIndex = PageStartIndex + Index++;
 	}
 
 	const float MontageLength = NoteBook->GetAnimationLength(bLeft);
