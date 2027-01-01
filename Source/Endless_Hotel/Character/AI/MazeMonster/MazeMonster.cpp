@@ -2,10 +2,20 @@
 
 #include "Character/AI/MazeMonster/MazeMonster.h"
 #include <Components/AudioComponent.h>
+#include <GameFramework/CharacterMovementComponent.h>
 
 AMazeMonster::AMazeMonster(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
+	bUseControllerRotationYaw = false;
+	if (UCharacterMovementComponent* MoveComp = GetCharacterMovement())
+	{
+		MoveComp->bOrientRotationToMovement = true;
+		MoveComp->bUseControllerDesiredRotation = false;
+		MoveComp->RotationRate = FRotator(0.f, 200.f, 0.f);
+		MoveComp->MaxAcceleration = 500.f;
+	}
+
 	AttackAC = CreateDefaultSubobject<UAudioComponent>(TEXT("Attack_AC"));
 	AttackAC->SetupAttachment(RootComponent);
 

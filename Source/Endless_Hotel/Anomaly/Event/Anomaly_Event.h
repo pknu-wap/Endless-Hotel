@@ -62,6 +62,9 @@ public:
 
 #pragma region Anomaly
 
+public:
+	void NotifyAnomalyActionStarted();
+
 protected:
 	virtual void StartAnomalyAction();
 	FAnomalyActionInfo GetRuleActionInfo() const;
@@ -72,6 +75,7 @@ public:
 
 protected:
 	TArray<TFunction<void(UObject*)>> AnomalyActions;
+	bool bHasActionStarted = false;
 
 #pragma endregion
 
