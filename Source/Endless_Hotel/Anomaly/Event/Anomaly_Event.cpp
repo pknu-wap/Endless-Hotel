@@ -57,6 +57,23 @@ void AAnomaly_Event::StartAnomalyAction()
 	}
 }
 
+void AAnomaly_Event::NotifyAnomalyActionStarted()
+{
+	if (bHasActionStarted)
+	{
+		return;
+	}
+	bHasActionStarted = true;
+
+	if (auto* GameInstance = GetGameInstance())
+	{
+		if (auto* Sub = GameInstance->GetSubsystem<UAnomalyVerdictSubsystem>())
+		{
+			Sub->OnAnomalyActionStarted.Broadcast(AnomalyID);
+		}
+	}
+}
+
 FAnomalyActionInfo AAnomaly_Event::GetRuleActionInfo() const
 {
 	switch (Rule)

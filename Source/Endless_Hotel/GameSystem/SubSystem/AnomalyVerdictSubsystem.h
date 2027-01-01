@@ -88,6 +88,9 @@ public:
     DECLARE_MULTICAST_DELEGATE(FAnomalySpawned);
     FAnomalySpawned OnAnomalyStateChanged;
 
+    DECLARE_MULTICAST_DELEGATE_OneParam(FOnAnomalyActionStarted, EAnomalyID);
+    FOnAnomalyActionStarted OnAnomalyActionStarted;
+
     DECLARE_MULTICAST_DELEGATE_OneParam(FOccurIncorrectRule, TArray<EAnomalyRule>);
     FOccurIncorrectRule OnOccurIncorrectRule;
     

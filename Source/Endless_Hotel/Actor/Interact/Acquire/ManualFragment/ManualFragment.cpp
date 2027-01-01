@@ -6,6 +6,7 @@
 #include "GameSystem/SubSystem/SteamSubsystem.h"
 #include "UI/Base/Manual/UI_Manual_Rule.h"
 #include <Components/WidgetComponent.h>
+#include <TimerManager.h>
 
 #pragma region Base
 
@@ -30,16 +31,28 @@ void AManualFragment::BeginPlay()
 	}
 	else
 	{
-		SetManualFragment();
 		auto* VerdictSubsystem = GetGameInstance()->GetSubsystem<UAnomalyVerdictSubsystem>();
 		VerdictSubsystem->OnAnomalyStateChanged.AddUObject(this, &ThisClass::SetManualFragment);
+		VerdictSubsystem->OnAnomalyActionStarted.AddUObject(this, &ThisClass::OnAnomalyActionStarted);
+		SetManualFragment();
 	}
 }
 
 void AManualFragment::EndPlay(EEndPlayReason::Type EndPlayReason)
 {
-	auto* VerdictSubsystem = GetGameInstance()->GetSubsystem<UAnomalyVerdictSubsystem>();
-	VerdictSubsystem->OnAnomalyStateChanged.RemoveAll(this);
+	if (auto* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(VisibilityHandle);
+	}
+
+	if (auto* GameInstance = GetGameInstance())
+	{
+		if (auto* VerdictSubsystem = GameInstance->GetSubsystem<UAnomalyVerdictSubsystem>())
+		{
+			VerdictSubsystem->OnAnomalyStateChanged.RemoveAll(this);
+			VerdictSubsystem->OnAnomalyActionStarted.RemoveAll(this);
+		}
+	}
 
 	Super::EndPlay(EndPlayReason);
 }
@@ -50,8 +63,13 @@ void AManualFragment::EndPlay(EEndPlayReason::Type EndPlayReason)
 
 void AManualFragment::SaveAcquireData()
 {
+	if (auto* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(VisibilityHandle);
+	}
+
 	const auto* GameInstance = GetGameInstance();
-	auto* Subsystem = GetGameInstance()->GetSubsystem<UAnomalyPoolSubsystem>();
+	auto* Subsystem = GameInstance->GetSubsystem<UAnomalyPoolSubsystem>();
 	Subsystem->AddAnomalyRule(NewRule);
 
 	if (Subsystem->IsCollectedAllRule())
@@ -65,15 +83,59 @@ void AManualFragment::SaveAcquireData()
 
 #pragma region Setting
 
-void AManualFragment::SetManualFragment() const
+void AManualFragment::SetManualFragment()
 {
-	auto* Subsystem = GetGameInstance()->GetSubsystem<UAnomalyVerdictSubsystem>();
-	const bool bIsVisible = Subsystem->CurrentAnomalyID == AppearAnomaly;
-	Object->SetVisibility(bIsVisible, true);
-	if (bIsVisible)
+	if (auto* World = GetWorld())
 	{
-		Subsystem->SetHasAnomalyRule(true);
+		World->GetTimerManager().ClearTimer(VisibilityHandle);
 	}
+	bHasScheduledVisibility = false;
+	auto* Subsystem = GetGameInstance()->GetSubsystem<UAnomalyVerdictSubsystem>();
+	const bool bIsTargetAnomaly = Subsystem->CurrentAnomalyID == AppearAnomaly;
+	if (!bIsTargetAnomaly)
+	{
+		SetFragmentActive(false);
+		return;
+	}
+	Subsystem->SetHasAnomalyRule(true);
+	if (VisibilityDelay <= 0.f)
+	{
+		SetFragmentActive(true);
+		return;
+	}
+	SetFragmentActive(false);
+}
+
+void AManualFragment::OnAnomalyActionStarted(const EAnomalyID StartedAnomalyID)
+{
+	if (StartedAnomalyID != AppearAnomaly || VisibilityDelay <= 0.f || bHasScheduledVisibility)
+	{
+		return;
+	}
+
+	StartVisibilityTimer();
+}
+
+void AManualFragment::StartVisibilityTimer()
+{
+	auto* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	bHasScheduledVisibility = true;
+	World->GetTimerManager().ClearTimer(VisibilityHandle);
+	World->GetTimerManager().SetTimer(VisibilityHandle,FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			SetFragmentActive(true);
+		}), VisibilityDelay, false);
+}
+
+void AManualFragment::SetFragmentActive(const bool bActive)
+{
+	Object->SetVisibility(bActive, true);
+	SetActorEnableCollision(bActive);
+	Component_Interact->ActiveInteract(bActive);
 }
 
 #pragma endregion

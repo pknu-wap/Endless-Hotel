@@ -42,7 +42,10 @@ private:
 #pragma region Setting
 
 private:
-	void SetManualFragment() const;
+	void SetManualFragment();
+	void OnAnomalyActionStarted(EAnomalyID StartedAnomalyID);
+	void StartVisibilityTimer();
+	void SetFragmentActive(bool bActive);
 
 private:
     UPROPERTY(EditAnywhere, Category = "Setting")
@@ -53,6 +56,12 @@ private:
 
     UPROPERTY(EditAnywhere, Category = "Setting")
     FText Description;
+    
+    UPROPERTY(EditAnywhere, Category = "Setting", meta = (ClampMin = "0.0"))
+    float VisibilityDelay = 0.0f;
+
+    FTimerHandle VisibilityHandle;
+    bool bHasScheduledVisibility = false;
 
 #pragma endregion
 

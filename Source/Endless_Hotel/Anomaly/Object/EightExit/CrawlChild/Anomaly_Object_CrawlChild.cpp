@@ -1,6 +1,7 @@
 ﻿// Copyright by 2026-1 WAP Game 2 team
 
 #include "Anomaly/Object/EightExit/CrawlChild/Anomaly_Object_CrawlChild.h"
+#include "Anomaly/Event/Anomaly_Event.h"
 #include "Character/AI/CrawlChild/CrawlChild.h"
 #include "Character/AI/CrawlChild/CrawlChildController.h"
 #include <Components/AudioComponent.h>
@@ -110,6 +111,11 @@ void AAnomaly_Object_CrawlChild::StartPillCollapse()
 
     StartCameraShake();
     GetWorldTimerManager().SetTimer(ChildMoveTimer, this, &ThisClass::MoveChildToTransform, FMath::Max(ChildMoveDelay, 0.1f), false);
+
+    if (OwnerAnomalyEvent.IsValid())
+    {
+        OwnerAnomalyEvent->NotifyAnomalyActionStarted();
+    }
 }
 
 void AAnomaly_Object_CrawlChild::StopPillSpawn() const
